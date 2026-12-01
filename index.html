@@ -9,141 +9,288 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c0f0e);--ink:light-dark(#111614,#eef3f0);--mute:light-dark(#5b6661,#9aa7a1);--line:light-dark(#dfe5e2,#26302c);--mint:light-dark(#b8f5d0,#1d4a35);--mintInk:light-dark(#0c3b25,#c9f7dc);--card:light-dark(#f6f8f7,#141a18);--red:#e5322d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif}
-.wrap{max-width:900px;margin:0 auto;padding:24px max(4vw,16px)}
+.wrap{max-width:960px;margin:0 auto;padding:24px max(4vw,16px)}
 h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:19px;margin:0}
 .sub{color:var(--mute);margin:0 0 18px}
-.panel{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
-.rec{background:var(--mint);color:var(--mintInk);padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden;margin-bottom:18px}
+.rec{background:var(--mint);color:var(--mintInk);padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .timer{font:700 34px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
 .dot{width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.35}
 .live .dot{background:var(--red);opacity:1;animation:p 1.2s infinite}
 @keyframes p{50%{opacity:.3}}
-.state{font-size:14px;flex:1 1 160px}
-button,select{font:inherit;font-size:15px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 18px;min-height:44px;cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
+.state{font-size:14px;flex:1 1 100%}
+button,select{font:inherit;font-size:15px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 16px;min-height:44px;cursor:pointer}
+button:disabled,select:disabled{opacity:.45;cursor:default}
 .recbtn{background:var(--mintInk);color:var(--mint);border-color:var(--mintInk);font-weight:500}
-select{background:var(--mint);color:var(--mintInk);border-color:var(--mintInk)}
+.rec select{background:var(--mint);color:var(--mintInk);border-color:var(--mintInk)}
 .body{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-height:420px;line-height:1.75;resize:vertical}
+textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-height:300px;line-height:1.75;resize:vertical}
 #partial{color:var(--mute);font-style:italic;min-height:1.6em;margin:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .hint{font-size:14px;color:var(--mute);margin:0}
 .err{color:var(--red);font-size:14px;margin:0}
 a{color:inherit}
-.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;border-radius:999px;padding:9px 16px;min-height:44px}
+audio{width:100%}
+progress{width:100%;height:10px;accent-color:var(--mintInk)}
+label.btn{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer;background:var(--bg)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>อัดประชุม</h1>
-  <p class="sub">ถอดเสียงไทย / อังกฤษ สลับไปทำอย่างอื่นระหว่างอัดได้ จบแล้วคัดลอกไปสรุปในหน้าบันทึกประชุม</p>
+  <p class="sub">อัดเสียงจากไมค์ หรือเสียงที่เล่นในเครื่อง (Teams, VROOM, เพลง, YouTube) เก็บไฟล์เสียงไว้ แล้วถอดซ้ำให้แม่นขึ้นได้</p>
+
   <div class="panel">
     <div class="rec" id="bar">
       <span class="dot"></span><span class="timer" id="timer">00:00</span>
-      <span class="state" id="state">พร้อมอัด</span>
-      <select id="lang" aria-label="ภาษา"><option value="th-TH">ไทย + อังกฤษปน (แนะนำ)</option><option value="en-US">English ล้วน</option></select>
+      <select id="src" aria-label="แหล่งเสียง"><option value="mic">ไมค์อย่างเดียว</option><option value="screen">เสียงในเครื่อง + ไมค์</option></select>
+      <select id="lang" aria-label="ภาษาข้อความสด"><option value="th-TH">ไทย + อังกฤษปน</option><option value="en-US">English ล้วน</option></select>
       <button class="recbtn" id="rec">● เริ่มอัด</button>
+      <span class="state" id="state">พร้อมอัด</span>
     </div>
     <div class="body">
-      <textarea id="tx" placeholder="ข้อความที่ถอดได้จะขึ้นที่นี่ แก้ไขได้ และบันทึกไว้ในเครื่องอัตโนมัติ"></textarea>
+      <h2>ข้อความสด</h2>
+      <textarea id="tx" placeholder="ข้อความสดจากไมค์จะขึ้นที่นี่ (เสียงที่เล่นในเครื่องจะได้จากการถอดซ้ำด้านล่าง)"></textarea>
       <p id="partial"></p>
       <p class="err" id="err" hidden></p>
       <p class="hint" id="dbg">ตรวจระบบ: ยังไม่เริ่ม</p>
-      <div class="row">
-        <button id="copy">คัดลอกข้อความ</button>
-        <button id="dl">ดาวน์โหลด .txt</button>
-        <a class="primary" style="border-radius:999px;padding:10px 18px;min-height:44px" href="https://claude.ai/artifact/4n94JdGz8vroKd1CwnyPPv" target="_blank" rel="noopener">ไปสรุปด้วย Claude →</a>
-        <button id="clear">ล้างข้อความ</button>
-      </div>
-      <p class="hint">ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ · ข้อความไม่ถูกส่งไปเก็บที่ไหน นอกจากระบบถอดเสียงของเบราว์เซอร์ · ห้ามปิดแท็บนี้ระหว่างอัด (สลับแท็บหรือย่อหน้าต่างได้)</p>
     </div>
   </div>
+
+  <div class="panel">
+    <div class="body">
+      <h2>ไฟล์เสียง และถอดซ้ำ (Recheck)</h2>
+      <p class="hint" id="aHint">อัดเสร็จแล้วไฟล์เสียงจะอยู่ตรงนี้ หรือเปิดไฟล์เสียง/วิดีโอที่มีอยู่แล้ว เช่น ไฟล์บันทึกประชุม</p>
+      <audio id="player" controls hidden></audio>
+      <div class="row">
+        <button id="dlAudio" disabled>ดาวน์โหลดไฟล์เสียง</button>
+        <label class="btn" for="afile">เปิดไฟล์เสียง/วิดีโอ</label>
+        <input type="file" id="afile" accept="audio/*,video/*" hidden>
+      </div>
+      <div class="row">
+        <select id="model" aria-label="รุ่นตัวถอดเสียง">
+          <option value="onnx-community/whisper-large-v3-turbo">แม่นที่สุด (โหลด ~1 GB ครั้งแรก)</option>
+          <option value="onnx-community/whisper-small">กลาง (~250 MB)</option>
+          <option value="onnx-community/whisper-base">เร็ว แต่ไทยไม่ค่อยแม่น (~80 MB)</option>
+        </select>
+        <select id="wlang" aria-label="ภาษา"><option value="thai">ไทย</option><option value="english">English</option><option value="">ตรวจภาษาเอง</option></select>
+        <button class="recbtn" id="recheck" disabled>ถอดซ้ำทั้งไฟล์</button>
+      </div>
+      <progress id="prog" value="0" max="100" hidden></progress>
+      <p class="hint" id="wState">ถอดในเครื่องคุณเอง ฟรี ไฟล์เสียงไม่ถูกส่งออกไปไหน</p>
+      <textarea id="tx2" placeholder="ผลถอดซ้ำจะขึ้นที่นี่ พร้อมเวลา"></textarea>
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="copy">คัดลอกข้อความ</button>
+    <button id="dl">ดาวน์โหลด .txt</button>
+    <a class="primary" href="https://claude.ai/artifact/4n94JdGz8vroKd1CwnyPPv" target="_blank" rel="noopener">ไปสรุปด้วย Claude →</a>
+    <button id="clear">ล้างทั้งหมด</button>
+  </div>
+  <p class="hint" style="margin-top:10px">ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ · ปุ่มคัดลอก/ดาวน์โหลดจะใช้ผลถอดซ้ำถ้ามี ไม่งั้นใช้ข้อความสด · ห้ามปิดแท็บระหว่างอัด</p>
 </div>
+
+<script id="workerSrc" type="text/plain">
+import { pipeline } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6";
+let asr = null, key = "";
+self.onmessage = async e => {
+  const { audio, model, lang, device } = e.data;
+  try {
+    if (!asr || key !== model + device) {
+      asr = await pipeline("automatic-speech-recognition", model, {
+        device,
+        dtype: device === "webgpu" ? { encoder_model: "fp32", decoder_model_merged: "q4" } : { encoder_model: "fp32", decoder_model_merged: "q8" },
+        progress_callback: p => self.postMessage({ type: "load", p })
+      });
+      key = model + device;
+    }
+    self.postMessage({ type: "run" });
+    const opts = { chunk_length_s: 30, stride_length_s: 5, task: "transcribe", return_timestamps: true };
+    if (lang) opts.language = lang;
+    const out = await asr(audio, opts);
+    self.postMessage({ type: "done", out });
+  } catch (err) { self.postMessage({ type: "error", msg: String(err && err.message || err) }); }
+};
+</script>
+
 <script>
 {
 const $ = id => document.getElementById(id);
-const tx = $("tx"), err = $("err");
+const tx = $("tx"), tx2 = $("tx2"), err = $("err");
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const ua = navigator.userAgent;
 const isBrave = !!navigator.brave;
-const okBrowser = !isBrave && /Chrome\//.test(ua) && !/OPR\/|Vivaldi|YaBrowser|SamsungBrowser/.test(ua);
-const BROWSER_MSG = (isBrave ? "Brave" : "เบราว์เซอร์นี้") + " ไม่มีระบบถอดเสียงของ Google ให้ใช้ กรุณาเปิดลิงก์นี้ใน Google Chrome หรือ Microsoft Edge";
-if (!SR || !okBrowser) setTimeout(() => showErr(BROWSER_MSG), 0);
-let rec = null, want = false, secs = 0, tick = null, lastText = Date.now(), fails = 0, gotResult = false;
-const fmt = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+const okBrowser = !isBrave && /Chrome\//.test(navigator.userAgent) && !/OPR\/|Vivaldi|YaBrowser|SamsungBrowser/.test(navigator.userAgent);
+const BROWSER_MSG = (isBrave ? "Brave" : "เบราว์เซอร์นี้") + " ไม่มีระบบถอดเสียงของ Google กรุณาเปิดลิงก์นี้ใน Google Chrome หรือ Microsoft Edge";
+const fmt = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.floor(s%60)).padStart(2,"0");
 const showErr = m => { err.textContent = m; err.hidden = !m; };
-try { tx.value = localStorage.getItem("rec-tx") || ""; const l = localStorage.getItem("rec-lang"); if (l) $("lang").value = l; secs = +localStorage.getItem("rec-secs") || 0; } catch (x) {}
-$("timer").textContent = fmt(secs);
-const persist = () => { try { localStorage.setItem("rec-tx", tx.value); localStorage.setItem("rec-secs", secs); } catch (x) {} };
-tx.oninput = persist;
-$("lang").onchange = () => { try { localStorage.setItem("rec-lang", $("lang").value); } catch (x) {} if (want) { rec.stop(); } };
+if (location.protocol === "file:") showErr("ต้องเปิดผ่านลิงก์ https ไม่ใช่ไฟล์ในเครื่อง");
+else if (!SR || !okBrowser) showErr(BROWSER_MSG);
 
-function ui(){
-  $("bar").classList.toggle("live", want);
-  $("rec").textContent = want ? "■ หยุดอัด" : "● เริ่มอัด";
-  $("lang").disabled = false;
-}
+let rec = null, want = false, secs = 0, tick = null, lastText = 0, fails = 0;
+let mediaRec = null, chunks = [], streams = [], actx = null, audioBlob = null, audioName = "";
+try { tx.value = localStorage.getItem("rec-tx") || ""; tx2.value = localStorage.getItem("rec-tx2") || ""; const l = localStorage.getItem("rec-lang"); if (l) $("lang").value = l; const m = localStorage.getItem("rec-model"); if (m) $("model").value = m; } catch (x) {}
+const persist = () => { try { localStorage.setItem("rec-tx", tx.value); localStorage.setItem("rec-tx2", tx2.value); } catch (x) {} };
+tx.oninput = tx2.oninput = persist;
+$("lang").onchange = () => { try { localStorage.setItem("rec-lang", $("lang").value); } catch (x) {} if (want && rec) rec.stop(); };
+$("model").onchange = () => { try { localStorage.setItem("rec-model", $("model").value); } catch (x) {} };
+
+// ---------- live text (mic, Chrome speech) ----------
+const D = { mic:"-", sound:"-", speech:"-", results:0, err:"-", starts:0 };
+const dbg = () => { $("dbg").textContent = `ตรวจระบบ: เริ่ม ${D.starts} ครั้ง · ไมค์ ${D.mic} · ได้ยินเสียง ${D.sound} · จับคำพูด ${D.speech} · ได้ข้อความ ${D.results} ครั้ง · ข้อผิดพลาดล่าสุด ${D.err}`; };
 function append(t){
   t = t.trim(); if (!t) return;
-  const gap = Date.now() - lastText > 4000;
-  tx.value += (tx.value ? (gap ? "\n" : " ") : "") + t;
+  tx.value += (tx.value ? (Date.now() - lastText > 4000 ? "\n" : " ") : "") + t;
   lastText = Date.now(); tx.scrollTop = tx.scrollHeight; persist();
 }
-const D = {mic:"-", sound:"-", speech:"-", results:0, err:"-", starts:0};
-function dbg(){ $("dbg").textContent = `ตรวจระบบ: เริ่ม ${D.starts} ครั้ง · ไมค์ ${D.mic} · ได้ยินเสียง ${D.sound} · จับคำพูด ${D.speech} · ได้ข้อความ ${D.results} ครั้ง · ข้อผิดพลาดล่าสุด ${D.err} · ภาษา ${$("lang").value}`; }
 function begin(){
+  if (!SR || !okBrowser) return;
   rec = new SR(); D.starts++; dbg();
+  rec.lang = $("lang").value; rec.continuous = true; rec.interimResults = true;
   rec.onaudiostart = () => { D.mic = "เปิดแล้ว"; dbg(); };
   rec.onsoundstart = () => { D.sound = "ใช่"; dbg(); };
   rec.onspeechstart = () => { D.speech = "ใช่"; dbg(); };
-  rec.lang = $("lang").value; rec.continuous = true; rec.interimResults = true;
-  rec.onstart = () => { $("state").textContent = "กำลังฟัง (" + $("lang").selectedOptions[0].textContent + ") สลับไปหน้าอื่นได้"; };
   rec.onresult = e => {
+    fails = 0; D.results++; dbg();
     let interim = "";
-    fails = 0; gotResult = true; D.results++; dbg();
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i];
-      if (r.isFinal) append(r[0].transcript); else interim += r[0].transcript;
-    }
+    for (let i = e.resultIndex; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) append(r[0].transcript); else interim += r[0].transcript; }
     $("partial").textContent = interim;
   };
   rec.onerror = e => {
     D.err = e.error; dbg();
-    if (e.error === "no-speech") showErr("ไมค์เปิดอยู่แต่ไม่ได้ยินเสียงพูด ตรวจว่า Chrome เลือกไมค์ถูกตัว (ไอคอนกล้อง/ไมค์ท้ายแถบที่อยู่ หรือ chrome://settings/content/microphone)");
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; showErr("ยังไม่ได้อนุญาตไมโครโฟน กดไอคอนกุญแจข้างแถบที่อยู่ แล้วอนุญาตไมโครโฟน"); }
-    else if (e.error === "network") { fails++; showErr(fails >= 3 ? (okBrowser ? "ต่อระบบถอดเสียงไม่ได้ หยุดอัดแล้ว ตรวจเน็ต แล้วกดเริ่มอัดใหม่" : BROWSER_MSG) : "กำลังลองต่อระบบถอดเสียงใหม่…"); if (fails >= 3) want = false; }
-    else if (e.error === "audio-capture") { want = false; showErr("ไม่พบไมโครโฟน"); }
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") showErr("ยังไม่ได้อนุญาตไมโครโฟน คลิกไอคอนท้ายแถบที่อยู่แล้วอนุญาต");
+    else if (e.error === "network") { fails++; if (fails >= 3) showErr("ต่อระบบถอดเสียงสดไม่ได้ ยังอัดไฟล์เสียงต่อ ใช้ถอดซ้ำหลังจบได้"); }
+    else if (e.error === "no-speech") showErr("ไมค์ไม่ได้ยินเสียงพูด ตรวจว่า Chrome เลือกไมค์ถูกตัว");
   };
   rec.onend = () => {
     $("partial").textContent = "";
-    if (want) { const wait = Math.min(250 * 2 ** fails, 8000); setTimeout(() => { if (want) try { begin(); } catch (x) {} }, wait); }
-    else { $("state").textContent = "หยุดอัดแล้ว"; clearInterval(tick); ui(); }
+    if (want && fails < 3 && D.err !== "not-allowed") setTimeout(() => { if (want) try { begin(); } catch (x) {} }, Math.min(250 * 2 ** fails, 8000));
   };
-  rec.start();
+  try { rec.start(); } catch (x) {}
 }
-$("rec").onclick = () => {
+
+// ---------- recording (mic or tab/system audio + mic) ----------
+async function startRec(){
   showErr("");
-  if (!SR || isBrave) { showErr(BROWSER_MSG); return; }
-  if (want) { want = false; rec && rec.stop(); ui(); return; }
-  if (location.protocol === "file:") { showErr("เปิดจากไฟล์ในเครื่องไม่ได้ Chrome จะถามสิทธิ์ไมค์ซ้ำและต่อระบบถอดเสียงไม่ได้ ต้องเปิดผ่านลิงก์ https"); return; }
-  fails = 0;
-  want = true; ui(); lastText = 0;
-  clearInterval(tick); tick = setInterval(() => { secs++; $("timer").textContent = fmt(secs); if (secs % 10 === 0) persist(); }, 1000);
-  try { begin(); } catch (x) { want = false; ui(); showErr("เริ่มอัดไม่ได้ ลองใหม่"); }
+  const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  streams = [mic];
+  let recStream = mic;
+  if ($("src").value === "screen") {
+    let disp;
+    try { disp = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true, systemAudio: "include" }); }
+    catch (x) { mic.getTracks().forEach(t => t.stop()); throw new Error("cancel"); }
+    streams.push(disp);
+    if (!disp.getAudioTracks().length) { streams.forEach(s => s.getTracks().forEach(t => t.stop())); throw new Error("noaudio"); }
+    actx = new AudioContext();
+    const dest = actx.createMediaStreamDestination();
+    actx.createMediaStreamSource(new MediaStream(disp.getAudioTracks())).connect(dest);
+    actx.createMediaStreamSource(mic).connect(dest);
+    recStream = dest.stream;
+    disp.getVideoTracks().forEach(t => t.onended = () => { if (want) stopAll(); });
+  }
+  chunks = [];
+  mediaRec = new MediaRecorder(recStream, { mimeType: MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "" });
+  mediaRec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  mediaRec.onstop = () => {
+    setAudio(new Blob(chunks, { type: mediaRec.mimeType || "audio/webm" }), "ประชุม-" + new Date().toISOString().slice(0,16).replace(/[T:]/g, "-") + ".webm");
+    streams.forEach(s => s.getTracks().forEach(t => t.stop())); if (actx) { actx.close(); actx = null; }
+  };
+  mediaRec.start(1000);
+}
+function stopAll(){
+  want = false; clearInterval(tick);
+  if (rec) try { rec.stop(); } catch (x) {}
+  if (mediaRec && mediaRec.state !== "inactive") mediaRec.stop();
+  ui(); $("state").textContent = "หยุดอัดแล้ว กดถอดซ้ำด้านล่างเพื่อให้ได้ข้อความครบและแม่นขึ้น";
+}
+function ui(){
+  $("bar").classList.toggle("live", want);
+  $("rec").textContent = want ? "■ หยุดอัด" : "● เริ่มอัด";
+  $("src").disabled = want;
+}
+$("rec").onclick = async () => {
+  if (want) { stopAll(); return; }
+  if (location.protocol === "file:") { showErr("ต้องเปิดผ่านลิงก์ https ไม่ใช่ไฟล์ในเครื่อง"); return; }
+  try { await startRec(); }
+  catch (x) {
+    showErr(x.message === "noaudio" ? "ไม่ได้เสียงจากหน้าจอ ตอนเลือกแชร์ให้ติ๊ก “แชร์เสียง” (Share tab audio / Share system audio) ด้วย" : x.message === "cancel" ? "ยกเลิกการแชร์หน้าจอ" : "เปิดไมค์ไม่ได้ ตรวจสิทธิ์ไมโครโฟนของ Chrome");
+    return;
+  }
+  want = true; fails = 0; secs = 0; lastText = 0; ui();
+  $("state").textContent = $("src").value === "screen" ? "กำลังอัดเสียงในเครื่อง + ไมค์ · ข้อความสดได้เฉพาะเสียงไมค์ ที่เหลือได้ตอนถอดซ้ำ" : "กำลังอัดและถอดเสียงสด สลับไปหน้าอื่นได้";
+  tick = setInterval(() => { secs++; $("timer").textContent = fmt(secs); if (secs % 10 === 0) persist(); }, 1000);
+  begin();
 };
+
+// ---------- audio file ----------
+function setAudio(blob, name){
+  audioBlob = blob; audioName = name;
+  const p = $("player"); if (p.src) URL.revokeObjectURL(p.src);
+  p.src = URL.createObjectURL(blob); p.hidden = false;
+  $("dlAudio").disabled = false; $("recheck").disabled = false;
+  $("aHint").textContent = "ไฟล์: " + name + " (" + (blob.size / 1048576).toFixed(1) + " MB)";
+}
+$("afile").onchange = e => { const f = e.target.files[0]; if (f) setAudio(f, f.name); e.target.value = ""; };
+$("dlAudio").onclick = () => { if (!audioBlob) return; const a = document.createElement("a"); a.href = URL.createObjectURL(audioBlob); a.download = audioName; a.click(); };
+
+// ---------- recheck with Whisper (runs in the browser) ----------
+let worker = null, runStart = 0, runTick = null;
+function getWorker(){
+  if (worker) return worker;
+  worker = new Worker(URL.createObjectURL(new Blob([$("workerSrc").textContent], { type: "text/javascript" })), { type: "module" });
+  const files = {};
+  worker.onmessage = e => {
+    const m = e.data;
+    if (m.type === "load" && m.p.status === "progress") {
+      files[m.p.file] = [m.p.loaded || 0, m.p.total || 0];
+      const v = Object.values(files), L = v.reduce((a, b) => a + b[0], 0), T = v.reduce((a, b) => a + b[1], 0);
+      $("prog").hidden = false; $("prog").value = T ? L / T * 100 : 0;
+      $("wState").textContent = "กำลังโหลดตัวถอดเสียง " + (L / 1048576).toFixed(0) + " / " + (T / 1048576).toFixed(0) + " MB (ครั้งแรกครั้งเดียว ครั้งต่อไปเร็ว)";
+    } else if (m.type === "run") {
+      $("prog").removeAttribute("value"); runStart = Date.now();
+      clearInterval(runTick); runTick = setInterval(() => { $("wState").textContent = "กำลังถอดเสียง… " + fmt((Date.now() - runStart) / 1000) + " (ไฟล์ยาวอาจใช้เวลาหลายนาที อย่าปิดแท็บ)"; }, 1000);
+    } else if (m.type === "done") {
+      clearInterval(runTick); $("prog").hidden = true; $("recheck").disabled = false;
+      const ch = m.out.chunks || [];
+      tx2.value = ch.length ? ch.map(c => "[" + fmt(c.timestamp[0] || 0) + "] " + c.text.trim()).filter(l => l.length > 8).join("\n") : (m.out.text || "").trim();
+      persist(); $("wState").textContent = "ถอดเสร็จใน " + fmt((Date.now() - runStart) / 1000) + " นาที";
+    } else if (m.type === "error") {
+      clearInterval(runTick); $("prog").hidden = true; $("recheck").disabled = false;
+      $("wState").textContent = "ถอดไม่สำเร็จ: " + m.msg + " · ลองเลือกรุ่นที่เล็กลง";
+    }
+  };
+  return worker;
+}
+$("recheck").onclick = async () => {
+  if (!audioBlob) return;
+  $("recheck").disabled = true; $("wState").textContent = "กำลังเตรียมไฟล์เสียง…";
+  try {
+    const ctx = new AudioContext({ sampleRate: 16000 });
+    const buf = await ctx.decodeAudioData(await audioBlob.arrayBuffer());
+    let audio = buf.getChannelData(0);
+    if (buf.numberOfChannels > 1) { const r = buf.getChannelData(1); const mix = new Float32Array(audio.length); for (let i = 0; i < audio.length; i++) mix[i] = (audio[i] + r[i]) / 2; audio = mix; }
+    ctx.close();
+    const device = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null) ? "webgpu" : "wasm";
+    if (device === "wasm" && $("model").value.includes("large")) $("wState").textContent = "เครื่องนี้ไม่มี WebGPU รุ่นแม่นที่สุดจะช้ามาก แนะนำเลือกรุ่นกลาง";
+    getWorker().postMessage({ audio, model: $("model").value, lang: $("wlang").value, device }, [audio.buffer]);
+  } catch (x) { $("recheck").disabled = false; $("wState").textContent = "อ่านไฟล์เสียงนี้ไม่ได้"; }
+};
+
+// ---------- output ----------
+const best = () => (tx2.value.trim() || tx.value.trim());
 $("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(tx.value); $("copy").textContent = "คัดลอกแล้ว ✓"; setTimeout(() => $("copy").textContent = "คัดลอกข้อความ", 1500); }
-  catch (x) { tx.select(); showErr("คัดลอกอัตโนมัติไม่ได้ กด Ctrl+C แทน"); }
+  try { await navigator.clipboard.writeText(best()); $("copy").textContent = "คัดลอกแล้ว ✓"; setTimeout(() => $("copy").textContent = "คัดลอกข้อความ", 1500); }
+  catch (x) { showErr("คัดลอกอัตโนมัติไม่ได้ เลือกข้อความแล้วกด Ctrl+C"); }
 };
-$("dl").onclick = () => {
-  const d = new Date(), name = "ประชุม-" + d.toISOString().slice(0,10) + ".txt";
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + tx.value], {type: "text/plain;charset=utf-8"})); a.download = name; a.click();
-};
+$("dl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + best()], { type: "text/plain;charset=utf-8" })); a.download = "ประชุม-" + new Date().toISOString().slice(0,10) + ".txt"; a.click(); };
 $("clear").onclick = () => {
-  if ($("clear").dataset.sure) { tx.value = ""; secs = 0; $("timer").textContent = fmt(0); persist(); $("clear").textContent = "ล้างข้อความ"; delete $("clear").dataset.sure; }
-  else { $("clear").dataset.sure = 1; $("clear").textContent = "กดอีกครั้งเพื่อยืนยัน"; setTimeout(() => { delete $("clear").dataset.sure; $("clear").textContent = "ล้างข้อความ"; }, 3000); }
+  const b = $("clear");
+  if (b.dataset.sure) { tx.value = tx2.value = ""; secs = 0; $("timer").textContent = fmt(0); persist(); b.textContent = "ล้างทั้งหมด"; delete b.dataset.sure; }
+  else { b.dataset.sure = 1; b.textContent = "กดอีกครั้งเพื่อยืนยัน"; setTimeout(() => { delete b.dataset.sure; b.textContent = "ล้างทั้งหมด"; }, 3000); }
 };
-window.addEventListener("beforeunload", e => { if (want) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", e => { if (want || audioBlob) { e.preventDefault(); e.returnValue = ""; } });
 }
 </script>
 </body>
