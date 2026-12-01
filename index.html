@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>อัดประชุม</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0f0e);--ink:light-dark(#111614,#eef3f0);--mute:light-dark(#5b6661,#9aa7a1);--line:light-dark(#dfe5e2,#26302c);--mint:light-dark(#b8f5d0,#1d4a35);--mintInk:light-dark(#0c3b25,#c9f7dc);--card:light-dark(#f6f8f7,#141a18);--red:#e5322d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px max(4vw,16px)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 18px}
+.panel{border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.rec{background:var(--mint);color:var(--mintInk);padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.timer{font:700 34px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.dot{width:12px;height:12px;border-radius:50%;background:currentColor;opacity:.35}
+.live .dot{background:var(--red);opacity:1;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.3}}
+.state{font-size:14px;flex:1 1 160px}
+button,select{font:inherit;font-size:15px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 18px;min-height:44px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.recbtn{background:var(--mintInk);color:var(--mint);border-color:var(--mintInk);font-weight:500}
+select{background:var(--mint);color:var(--mintInk);border-color:var(--mintInk)}
+.body{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-height:420px;line-height:1.75;resize:vertical}
+#partial{color:var(--mute);font-style:italic;min-height:1.6em;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{font-size:14px;color:var(--mute);margin:0}
+.err{color:var(--red);font-size:14px;margin:0}
+a{color:inherit}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink);text-decoration:none;display:inline-flex;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>อัดประชุม</h1>
+  <p class="sub">ถอดเสียงไทย / อังกฤษ สลับไปทำอย่างอื่นระหว่างอัดได้ จบแล้วคัดลอกไปสรุปในหน้าบันทึกประชุม</p>
+  <div class="panel">
+    <div class="rec" id="bar">
+      <span class="dot"></span><span class="timer" id="timer">00:00</span>
+      <span class="state" id="state">พร้อมอัด</span>
+      <select id="lang" aria-label="ภาษา"><option value="th-TH">ไทย</option><option value="en-US">English</option></select>
+      <button class="recbtn" id="rec">● เริ่มอัด</button>
+    </div>
+    <div class="body">
+      <textarea id="tx" placeholder="ข้อความที่ถอดได้จะขึ้นที่นี่ แก้ไขได้ และบันทึกไว้ในเครื่องอัตโนมัติ"></textarea>
+      <p id="partial"></p>
+      <p class="err" id="err" hidden></p>
+      <div class="row">
+        <button id="copy">คัดลอกข้อความ</button>
+        <button id="dl">ดาวน์โหลด .txt</button>
+        <a class="primary" style="border-radius:999px;padding:10px 18px;min-height:44px" href="https://claude.ai/artifact/4n94JdGz8vroKd1CwnyPPv" target="_blank" rel="noopener">ไปสรุปด้วย Claude →</a>
+        <button id="clear">ล้างข้อความ</button>
+      </div>
+      <p class="hint">ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ · ข้อความไม่ถูกส่งไปเก็บที่ไหน นอกจากระบบถอดเสียงของเบราว์เซอร์ · ห้ามปิดแท็บนี้ระหว่างอัด (สลับแท็บหรือย่อหน้าต่างได้)</p>
+    </div>
+  </div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const tx = $("tx"), err = $("err");
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, want = false, secs = 0, tick = null, lastText = Date.now(), fails = 0, gotResult = false;
+const fmt = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+const showErr = m => { err.textContent = m; err.hidden = !m; };
+try { tx.value = localStorage.getItem("rec-tx") || ""; const l = localStorage.getItem("rec-lang"); if (l) $("lang").value = l; secs = +localStorage.getItem("rec-secs") || 0; } catch (x) {}
+$("timer").textContent = fmt(secs);
+const persist = () => { try { localStorage.setItem("rec-tx", tx.value); localStorage.setItem("rec-secs", secs); } catch (x) {} };
+tx.oninput = persist;
+$("lang").onchange = () => { try { localStorage.setItem("rec-lang", $("lang").value); } catch (x) {} if (want) { rec.stop(); } };
+
+function ui(){
+  $("bar").classList.toggle("live", want);
+  $("rec").textContent = want ? "■ หยุดอัด" : "● เริ่มอัด";
+  $("lang").disabled = false;
+}
+function append(t){
+  t = t.trim(); if (!t) return;
+  const gap = Date.now() - lastText > 4000;
+  tx.value += (tx.value ? (gap ? "\n" : " ") : "") + t;
+  lastText = Date.now(); tx.scrollTop = tx.scrollHeight; persist();
+}
+function begin(){
+  rec = new SR();
+  rec.lang = $("lang").value; rec.continuous = true; rec.interimResults = true;
+  rec.onstart = () => { $("state").textContent = "กำลังฟัง (" + $("lang").selectedOptions[0].textContent + ") สลับไปหน้าอื่นได้"; };
+  rec.onresult = e => {
+    let interim = "";
+    fails = 0; gotResult = true;
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) append(r[0].transcript); else interim += r[0].transcript;
+    }
+    $("partial").textContent = interim;
+  };
+  rec.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; showErr("ยังไม่ได้อนุญาตไมโครโฟน กดไอคอนกุญแจข้างแถบที่อยู่ แล้วอนุญาตไมโครโฟน"); }
+    else if (e.error === "network") { fails++; showErr(fails >= 3 ? "ต่อระบบถอดเสียงไม่ได้ หยุดอัดแล้ว ตรวจเน็ต แล้วกดเริ่มอัดใหม่" : "เน็ตหลุด กำลังลองต่อใหม่…"); if (fails >= 3) want = false; }
+    else if (e.error === "audio-capture") { want = false; showErr("ไม่พบไมโครโฟน"); }
+  };
+  rec.onend = () => {
+    $("partial").textContent = "";
+    if (want) { const wait = Math.min(250 * 2 ** fails, 8000); setTimeout(() => { if (want) try { begin(); } catch (x) {} }, wait); }
+    else { $("state").textContent = "หยุดอัดแล้ว"; clearInterval(tick); ui(); }
+  };
+  rec.start();
+}
+$("rec").onclick = () => {
+  showErr("");
+  if (!SR) { showErr("เบราว์เซอร์นี้ไม่รองรับ ใช้ Chrome หรือ Edge บนคอมพิวเตอร์"); return; }
+  if (want) { want = false; rec && rec.stop(); ui(); return; }
+  if (location.protocol === "file:") { showErr("เปิดจากไฟล์ในเครื่องไม่ได้ Chrome จะถามสิทธิ์ไมค์ซ้ำและต่อระบบถอดเสียงไม่ได้ ต้องเปิดผ่านลิงก์ https"); return; }
+  fails = 0;
+  want = true; ui(); lastText = 0;
+  clearInterval(tick); tick = setInterval(() => { secs++; $("timer").textContent = fmt(secs); if (secs % 10 === 0) persist(); }, 1000);
+  try { begin(); } catch (x) { want = false; ui(); showErr("เริ่มอัดไม่ได้ ลองใหม่"); }
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(tx.value); $("copy").textContent = "คัดลอกแล้ว ✓"; setTimeout(() => $("copy").textContent = "คัดลอกข้อความ", 1500); }
+  catch (x) { tx.select(); showErr("คัดลอกอัตโนมัติไม่ได้ กด Ctrl+C แทน"); }
+};
+$("dl").onclick = () => {
+  const d = new Date(), name = "ประชุม-" + d.toISOString().slice(0,10) + ".txt";
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + tx.value], {type: "text/plain;charset=utf-8"})); a.download = name; a.click();
+};
+$("clear").onclick = () => {
+  if ($("clear").dataset.sure) { tx.value = ""; secs = 0; $("timer").textContent = fmt(0); persist(); $("clear").textContent = "ล้างข้อความ"; delete $("clear").dataset.sure; }
+  else { $("clear").dataset.sure = 1; $("clear").textContent = "กดอีกครั้งเพื่อยืนยัน"; setTimeout(() => { delete $("clear").dataset.sure; $("clear").textContent = "ล้างข้อความ"; }, 3000); }
+};
+window.addEventListener("beforeunload", e => { if (want) { e.preventDefault(); e.returnValue = ""; } });
+}
+</script>
+</body>
+</html>
