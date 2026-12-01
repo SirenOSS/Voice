@@ -41,13 +41,14 @@ a{color:inherit}
     <div class="rec" id="bar">
       <span class="dot"></span><span class="timer" id="timer">00:00</span>
       <span class="state" id="state">พร้อมอัด</span>
-      <select id="lang" aria-label="ภาษา"><option value="th-TH">ไทย</option><option value="en-US">English</option></select>
+      <select id="lang" aria-label="ภาษา"><option value="th-TH">ไทย + อังกฤษปน (แนะนำ)</option><option value="en-US">English ล้วน</option></select>
       <button class="recbtn" id="rec">● เริ่มอัด</button>
     </div>
     <div class="body">
       <textarea id="tx" placeholder="ข้อความที่ถอดได้จะขึ้นที่นี่ แก้ไขได้ และบันทึกไว้ในเครื่องอัตโนมัติ"></textarea>
       <p id="partial"></p>
       <p class="err" id="err" hidden></p>
+      <p class="hint" id="dbg">ตรวจระบบ: ยังไม่เริ่ม</p>
       <div class="row">
         <button id="copy">คัดลอกข้อความ</button>
         <button id="dl">ดาวน์โหลด .txt</button>
@@ -63,6 +64,11 @@ a{color:inherit}
 const $ = id => document.getElementById(id);
 const tx = $("tx"), err = $("err");
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const ua = navigator.userAgent;
+const isBrave = !!navigator.brave;
+const okBrowser = !isBrave && /Chrome\//.test(ua) && !/OPR\/|Vivaldi|YaBrowser|SamsungBrowser/.test(ua);
+const BROWSER_MSG = (isBrave ? "Brave" : "เบราว์เซอร์นี้") + " ไม่มีระบบถอดเสียงของ Google ให้ใช้ กรุณาเปิดลิงก์นี้ใน Google Chrome หรือ Microsoft Edge";
+if (!SR || !okBrowser) setTimeout(() => showErr(BROWSER_MSG), 0);
 let rec = null, want = false, secs = 0, tick = null, lastText = Date.now(), fails = 0, gotResult = false;
 const fmt = s => String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
 const showErr = m => { err.textContent = m; err.hidden = !m; };
@@ -83,13 +89,18 @@ function append(t){
   tx.value += (tx.value ? (gap ? "\n" : " ") : "") + t;
   lastText = Date.now(); tx.scrollTop = tx.scrollHeight; persist();
 }
+const D = {mic:"-", sound:"-", speech:"-", results:0, err:"-", starts:0};
+function dbg(){ $("dbg").textContent = `ตรวจระบบ: เริ่ม ${D.starts} ครั้ง · ไมค์ ${D.mic} · ได้ยินเสียง ${D.sound} · จับคำพูด ${D.speech} · ได้ข้อความ ${D.results} ครั้ง · ข้อผิดพลาดล่าสุด ${D.err} · ภาษา ${$("lang").value}`; }
 function begin(){
-  rec = new SR();
+  rec = new SR(); D.starts++; dbg();
+  rec.onaudiostart = () => { D.mic = "เปิดแล้ว"; dbg(); };
+  rec.onsoundstart = () => { D.sound = "ใช่"; dbg(); };
+  rec.onspeechstart = () => { D.speech = "ใช่"; dbg(); };
   rec.lang = $("lang").value; rec.continuous = true; rec.interimResults = true;
   rec.onstart = () => { $("state").textContent = "กำลังฟัง (" + $("lang").selectedOptions[0].textContent + ") สลับไปหน้าอื่นได้"; };
   rec.onresult = e => {
     let interim = "";
-    fails = 0; gotResult = true;
+    fails = 0; gotResult = true; D.results++; dbg();
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
       if (r.isFinal) append(r[0].transcript); else interim += r[0].transcript;
@@ -97,8 +108,10 @@ function begin(){
     $("partial").textContent = interim;
   };
   rec.onerror = e => {
+    D.err = e.error; dbg();
+    if (e.error === "no-speech") showErr("ไมค์เปิดอยู่แต่ไม่ได้ยินเสียงพูด ตรวจว่า Chrome เลือกไมค์ถูกตัว (ไอคอนกล้อง/ไมค์ท้ายแถบที่อยู่ หรือ chrome://settings/content/microphone)");
     if (e.error === "not-allowed" || e.error === "service-not-allowed") { want = false; showErr("ยังไม่ได้อนุญาตไมโครโฟน กดไอคอนกุญแจข้างแถบที่อยู่ แล้วอนุญาตไมโครโฟน"); }
-    else if (e.error === "network") { fails++; showErr(fails >= 3 ? "ต่อระบบถอดเสียงไม่ได้ หยุดอัดแล้ว ตรวจเน็ต แล้วกดเริ่มอัดใหม่" : "เน็ตหลุด กำลังลองต่อใหม่…"); if (fails >= 3) want = false; }
+    else if (e.error === "network") { fails++; showErr(fails >= 3 ? (okBrowser ? "ต่อระบบถอดเสียงไม่ได้ หยุดอัดแล้ว ตรวจเน็ต แล้วกดเริ่มอัดใหม่" : BROWSER_MSG) : "กำลังลองต่อระบบถอดเสียงใหม่…"); if (fails >= 3) want = false; }
     else if (e.error === "audio-capture") { want = false; showErr("ไม่พบไมโครโฟน"); }
   };
   rec.onend = () => {
@@ -110,7 +123,7 @@ function begin(){
 }
 $("rec").onclick = () => {
   showErr("");
-  if (!SR) { showErr("เบราว์เซอร์นี้ไม่รองรับ ใช้ Chrome หรือ Edge บนคอมพิวเตอร์"); return; }
+  if (!SR || isBrave) { showErr(BROWSER_MSG); return; }
   if (want) { want = false; rec && rec.stop(); ui(); return; }
   if (location.protocol === "file:") { showErr("เปิดจากไฟล์ในเครื่องไม่ได้ Chrome จะถามสิทธิ์ไมค์ซ้ำและต่อระบบถอดเสียงไม่ได้ ต้องเปิดผ่านลิงก์ https"); return; }
   fails = 0;
